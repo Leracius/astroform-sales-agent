@@ -1,0 +1,6 @@
+{
+  "name": "Astroform Sales Agent",
+  "description": "Asistente de inteligencia comercial y prospección B2B con Gemini, Google Maps y CRM para Astroform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

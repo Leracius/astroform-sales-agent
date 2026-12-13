@@ -1,0 +1,309 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'lucasaxelqg15@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isValidProspectStatus(status) {
+      return status in [
+        'Nuevo',
+        'Por investigar',
+        'Calificado',
+        'Pendiente de autorización de contacto',
+        'Contactado',
+        'Respondió',
+        'Interesado',
+        'Reunión coordinada',
+        'Presupuesto enviado',
+        'Negociación',
+        'Ganado',
+        'Perdido',
+        'No contactar'
+      ];
+    }
+
+    function isValidConfidence(conf) {
+      return conf in ['alta', 'media', 'baja'];
+    }
+
+    function isValidAssignee(assignee) {
+      return assignee in ['Axel', 'Cintia', 'Sin asignar'];
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'assigneeName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'assigneeName', 'createdAt', 'updatedAt'])
+        && data.uid is string && isValidId(data.uid) && data.uid == uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && isValidAssignee(data.assigneeName)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProspect(data) {
+      return data.keys().hasAll([
+          'ownerId', 'businessName', 'category', 'city', 'country',
+          'source', 'status', 'leadScore', 'confidence', 'assignee',
+          'contactAuthorized', 'doNotContact', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'placeId', 'businessName', 'category', 'city', 'country',
+          'province', 'neighborhood', 'address', 'website', 'phone',
+          'rating', 'reviewCount', 'googleMapsUrl', 'digitalPresence',
+          'source', 'queriedAt', 'status', 'recommendedProductId',
+          'leadScore', 'confidence', 'scoreBreakdown', 'analysis',
+          'assignee', 'estimatedValue', 'lossReason', 'contactAuthorized',
+          'doNotContact', 'nextFollowUp', 'notes', 'campaignId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && (!('placeId' in data) || (data.placeId is string && data.placeId.size() <= 180))
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 180
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 100
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 100
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 80
+        && (!('province' in data) || (data.province is string && data.province.size() <= 100))
+        && (!('neighborhood' in data) || (data.neighborhood is string && data.neighborhood.size() <= 100))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 250))
+        && (!('website' in data) || (data.website is string && data.website.size() <= 300))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('rating' in data) || (data.rating is number && data.rating >= 0 && data.rating <= 5))
+        && (!('reviewCount' in data) || (data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 1000000))
+        && (!('googleMapsUrl' in data) || (data.googleMapsUrl is string && data.googleMapsUrl.size() <= 400))
+        && (!('digitalPresence' in data) || (data.digitalPresence is string && data.digitalPresence.size() <= 500))
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 120
+        && (!('queriedAt' in data) || (data.queriedAt is string && data.queriedAt.size() <= 64))
+        && isValidProspectStatus(data.status)
+        && (!('recommendedProductId' in data) || (data.recommendedProductId is string && data.recommendedProductId.size() <= 80))
+        && data.leadScore is int && data.leadScore >= 0 && data.leadScore <= 100
+        && isValidConfidence(data.confidence)
+        && (!('scoreBreakdown' in data) || data.scoreBreakdown is map)
+        && (!('analysis' in data) || data.analysis is map)
+        && isValidAssignee(data.assignee)
+        && (!('estimatedValue' in data) || (data.estimatedValue is number && data.estimatedValue >= 0))
+        && (!('lossReason' in data) || (data.lossReason is string && data.lossReason.size() <= 300))
+        && data.contactAuthorized is bool
+        && data.doNotContact is bool
+        && (!('nextFollowUp' in data) || (data.nextFollowUp is string && data.nextFollowUp.size() <= 64))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 4000))
+        && (!('campaignId' in data) || (data.campaignId is string && data.campaignId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data, prospectId) {
+      return data.keys().hasAll(['ownerId', 'prospectId', 'type', 'channel', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'prospectId', 'type', 'channel', 'summary', 'content', 'status', 'createdAt'])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.prospectId is string && data.prospectId == prospectId
+        && data.type in ['nota', 'analisis', 'borrador', 'whatsapp_abierto', 'envio_confirmado', 'cambio_estado', 'reunion', 'presupuesto']
+        && data.channel in ['whatsapp', 'instagram', 'email', 'linkedin', 'interno']
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300
+        && (!('content' in data) || (data.content is string && data.content.size() <= 5000))
+        && (!('status' in data) || (data.status is string && data.status.size() <= 60))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidKnowledgeDoc(data) {
+      return data.keys().hasAll(['ownerId', 'category', 'title', 'content', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'category', 'title', 'summary', 'content', 'demoUrl', 'pricingNote', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && (!('summary' in data) || (data.summary is string && data.summary.size() <= 600))
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 8000
+        && (!('demoUrl' in data) || (data.demoUrl is string && data.demoUrl.size() <= 300))
+        && (!('pricingNote' in data) || (data.pricingNote is string && data.pricingNote.size() <= 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCampaign(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'category', 'location', 'productId', 'goalCount', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'category', 'location', 'productId', 'goalCount', 'goalDescription', 'startDate', 'estimatedBudget', 'status', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 180
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 100
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 120
+        && data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 80
+        && data.goalCount is int && data.goalCount >= 1 && data.goalCount <= 5000
+        && (!('goalDescription' in data) || (data.goalDescription is string && data.goalDescription.size() <= 500))
+        && (!('startDate' in data) || (data.startDate is string && data.startDate.size() <= 40))
+        && (!('estimatedBudget' in data) || (data.estimatedBudget is number && data.estimatedBudget >= 0))
+        && data.status in ['Planificada', 'Activa', 'Pausada', 'Completada']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversation(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'lastMessagePreview', 'messages', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && (!('lastMessagePreview' in data) || (data.lastMessagePreview is string && data.lastMessagePreview.size() <= 400))
+        && (!('messages' in data) || (data.messages is list && data.messages.size() <= 100 && (data.messages.size() == 0 || data.messages[0] is map)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data, uid) {
+      return data.keys().hasAll(['ownerId', 'model', 'tone', 'language', 'targetCountry', 'operationMode', 'searchLimit', 'monthlyApiBudgetUsd', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'model', 'tone', 'language', 'targetCountry', 'priorityProducts', 'operationMode', 'searchLimit', 'monthlyApiBudgetUsd', 'scoringWeights', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == uid
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 80
+        && data.tone is string && data.tone.size() >= 1 && data.tone.size() <= 80
+        && data.language is string && data.language.size() >= 1 && data.language.size() <= 60
+        && data.targetCountry is string && data.targetCountry.size() >= 1 && data.targetCountry.size() <= 80
+        && (!('priorityProducts' in data) || (data.priorityProducts is list && data.priorityProducts.size() <= 20 && (data.priorityProducts.size() == 0 || data.priorityProducts[0] is string)))
+        && data.operationMode in ['manual', 'asistido', 'investigacion_automatica']
+        && data.searchLimit is int && data.searchLimit >= 1 && data.searchLimit <= 100
+        && data.monthlyApiBudgetUsd is number && data.monthlyApiBudgetUsd >= 0
+        && (!('scoringWeights' in data) || data.scoringWeights is map)
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && (isOwner(userId) || isAdmin()) && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'assigneeName', 'updatedAt']);
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    match /prospects/{prospectId} {
+      allow get: if isValidId(prospectId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(prospectId) && isVerifiedUser() && isValidProspect(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(prospectId) && isVerifiedUser() && isValidProspect(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            (!existing().doNotContact || incoming().doNotContact == true) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'placeId', 'businessName', 'category', 'city', 'country', 'province', 'neighborhood',
+              'address', 'website', 'phone', 'rating', 'reviewCount', 'googleMapsUrl',
+              'digitalPresence', 'status', 'recommendedProductId', 'leadScore',
+              'confidence', 'scoreBreakdown', 'analysis', 'assignee', 'estimatedValue',
+              'lossReason', 'contactAuthorized', 'doNotContact', 'nextFollowUp', 'notes',
+              'campaignId', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(prospectId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      match /activities/{activityId} {
+        allow get: if isValidId(prospectId) && isValidId(activityId) && isVerifiedUser()
+          && (get(/databases/$(database)/documents/prospects/$(prospectId)).data.ownerId == request.auth.uid || isAdmin());
+        allow list: if isValidId(prospectId) && isVerifiedUser()
+          && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(prospectId) && isValidId(activityId) && isVerifiedUser()
+          && isValidActivity(incoming(), prospectId)
+          && incoming().ownerId == request.auth.uid
+          && exists(/databases/$(database)/documents/prospects/$(prospectId))
+          && (get(/databases/$(database)/documents/prospects/$(prospectId)).data.ownerId == request.auth.uid || isAdmin())
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(prospectId) && isValidId(activityId) && isVerifiedUser()
+          && (existing().ownerId == request.auth.uid || isAdmin());
+      }
+    }
+
+    match /knowledge/{docId} {
+      allow get: if isValidId(docId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(docId) && isVerifiedUser() && isValidKnowledgeDoc(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(docId) && isVerifiedUser() && isValidKnowledgeDoc(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'summary', 'content', 'demoUrl', 'pricingNote', 'updatedAt']);
+      allow delete: if isValidId(docId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /campaigns/{campaignId} {
+      allow get: if isValidId(campaignId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(campaignId) && isVerifiedUser() && isValidCampaign(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(campaignId) && isVerifiedUser() && isValidCampaign(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'location', 'productId', 'goalCount', 'goalDescription', 'startDate', 'estimatedBudget', 'status', 'updatedAt']);
+      allow delete: if isValidId(campaignId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /conversations/{convId} {
+      allow get: if isValidId(convId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(convId) && isVerifiedUser() && isValidConversation(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(convId) && isVerifiedUser() && isValidConversation(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'lastMessagePreview', 'messages', 'updatedAt']);
+      allow delete: if isValidId(convId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /settings/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) && isValidSettings(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && (isOwner(userId) || isAdmin()) && isValidSettings(incoming(), userId)
+        && incoming().ownerId == existing().ownerId && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['model', 'tone', 'language', 'targetCountry', 'priorityProducts', 'operationMode', 'searchLimit', 'monthlyApiBudgetUsd', 'scoringWeights', 'updatedAt']);
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+  }
+}

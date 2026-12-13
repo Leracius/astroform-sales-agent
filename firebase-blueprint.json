@@ -1,0 +1,186 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated commercial operator profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "assigneeName": { "type": "string", "enum": ["Axel", "Cintia", "Sin asignar"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "assigneeName", "createdAt", "updatedAt"]
+    },
+    "Prospect": {
+      "title": "Prospect",
+      "description": "Commercial prospect researched and managed in the CRM.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "placeId": { "type": "string", "maxLength": 180 },
+        "businessName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "country": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "province": { "type": "string", "maxLength": 100 },
+        "neighborhood": { "type": "string", "maxLength": 100 },
+        "address": { "type": "string", "maxLength": 250 },
+        "website": { "type": "string", "maxLength": 300 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "integer" },
+        "googleMapsUrl": { "type": "string", "maxLength": 400 },
+        "digitalPresence": { "type": "string", "maxLength": 500 },
+        "source": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "queriedAt": { "type": "string", "maxLength": 64 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Nuevo",
+            "Por investigar",
+            "Calificado",
+            "Pendiente de autorización de contacto",
+            "Contactado",
+            "Respondió",
+            "Interesado",
+            "Reunión coordinada",
+            "Presupuesto enviado",
+            "Negociación",
+            "Ganado",
+            "Perdido",
+            "No contactar"
+          ]
+        },
+        "recommendedProductId": { "type": "string", "maxLength": 80 },
+        "leadScore": { "type": "integer" },
+        "confidence": { "type": "string", "enum": ["alta", "media", "baja"] },
+        "assignee": { "type": "string", "enum": ["Axel", "Cintia", "Sin asignar"] },
+        "estimatedValue": { "type": "number" },
+        "lossReason": { "type": "string", "maxLength": 300 },
+        "contactAuthorized": { "type": "boolean" },
+        "doNotContact": { "type": "boolean" },
+        "nextFollowUp": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 4000 },
+        "campaignId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessName", "category", "city", "country", "source", "status", "leadScore", "confidence", "assignee", "contactAuthorized", "doNotContact", "createdAt", "updatedAt"]
+    },
+    "ProspectActivity": {
+      "title": "ProspectActivity",
+      "description": "Activity history or prepared message draft linked to a prospect.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "prospectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["nota", "analisis", "borrador", "whatsapp_abierto", "envio_confirmado", "cambio_estado", "reunion", "presupuesto"] },
+        "channel": { "type": "string", "enum": ["whatsapp", "instagram", "email", "linkedin", "interno"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "content": { "type": "string", "maxLength": 5000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "prospectId", "type", "channel", "summary", "createdAt"]
+    },
+    "KnowledgeDocument": {
+      "title": "KnowledgeDocument",
+      "description": "Commercial knowledge entry or Astroform product catalog item.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "demoUrl": { "type": "string", "maxLength": 300 },
+        "pricingNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "category", "title", "content", "createdAt", "updatedAt"]
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Internal research and prospecting campaign.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "goalCount": { "type": "integer" },
+        "goalDescription": { "type": "string", "maxLength": 500 },
+        "startDate": { "type": "string", "maxLength": 40 },
+        "estimatedBudget": { "type": "number" },
+        "status": { "type": "string", "enum": ["Planificada", "Activa", "Pausada", "Completada"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "location", "productId", "goalCount", "status", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "AI commercial agent conversation thread.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "lastMessagePreview": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "createdAt", "updatedAt"]
+    },
+    "AgentSettings": {
+      "title": "AgentSettings",
+      "description": "User-scoped configuration for Gemini model, scoring weights, and operation mode.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "model": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "tone": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "language": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "targetCountry": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "operationMode": { "type": "string", "enum": ["manual", "asistido", "investigacion_automatica"] },
+        "searchLimit": { "type": "integer" },
+        "monthlyApiBudgetUsd": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "model", "tone", "language", "targetCountry", "operationMode", "searchLimit", "monthlyApiBudgetUsd", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private commercial operator profile; readable and writable only by owner or bootstrapped admin."
+    },
+    "/prospects/{prospectId}": {
+      "schema": { "$ref": "#/entities/Prospect" },
+      "description": "CRM prospects scoped to ownerId."
+    },
+    "/prospects/{prospectId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/ProspectActivity" },
+      "description": "Activity timeline and message drafts for a prospect."
+    },
+    "/knowledge/{docId}": {
+      "schema": { "$ref": "#/entities/KnowledgeDocument" },
+      "description": "Editable Astroform commercial knowledge documents."
+    },
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "Internal research and prospecting campaigns."
+    },
+    "/conversations/{convId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "AI agent chat history threads."
+    },
+    "/settings/{userId}": {
+      "schema": { "$ref": "#/entities/AgentSettings" },
+      "description": "Per-user agent configuration and scoring weights."
+    }
+  }
+}
